@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Project-specific rules ---
+
+# Environment files: ignore every variant except the template
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+*.tsbuildinfo
+
+# The Python template above ignores every lib/ directory; keep frontend source
+!frontend/src/lib/
