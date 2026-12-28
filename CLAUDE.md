@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Vulnerability Intelligence Platform MVP, a monorepo:
 
 - `backend/`: FastAPI (Python 3.12+), health endpoint only so far
-- `frontend/`: React (TypeScript), not implemented yet
+- `frontend/`: React (TypeScript) with Vite, app shell only so far
 - Database: PostgreSQL on Neon via `DATABASE_URL`, not used by any code yet
 - CI: GitHub Actions in `.github/workflows/`, no workflows yet
 
@@ -31,6 +31,24 @@ No linter or formatter is configured.
 - `app/main.py` builds the app through `create_app(settings)`. Tests pass their own `Settings(_env_file=None)` so a developer's `.env` can't affect them.
 - `app/config.py` reads environment variables first, then the `.env` at the repo root (not `backend/.env`).
 - Startup must not depend on external services such as the database, so `/health` works without them.
+
+## Frontend commands
+
+Run from `frontend/`:
+
+```sh
+npm ci                           # install
+npm run dev                      # run on :5173
+npm test                         # all tests (Vitest)
+npm test -- src/App.test.tsx     # one file; add -t "name" for one test
+npm run build                    # type check and production build
+```
+
+## Frontend architecture
+
+- `src/config.ts` is the only place that reads `import.meta.env`. It validates `VITE_API_BASE_URL` and exports `apiBaseUrl`; declare new variables in `src/vite-env.d.ts`.
+- `vite.config.ts` sets `envDir: '..'`, so Vite uses the `.env` at the repo root, not `frontend/.env`. `VITE_*` values end up in the public bundle.
+- The backend has no CORS configuration yet, so browser calls from :5173 to :8000 will be blocked until that is added.
 
 ## Gotchas
 
