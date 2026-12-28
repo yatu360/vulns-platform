@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vulns-platform-backend"
+version = "0.1.0"
+description = "Vulnerability Intelligence Platform API"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.170",
+    "pydantic-settings>=2.16",
+    "uvicorn>=0.58",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx2",
+    "pytest>=9.2",
+]
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

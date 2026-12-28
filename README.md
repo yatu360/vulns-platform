@@ -4,7 +4,7 @@ Vulnerability Intelligence Platform MVP.
 
 **Stack:** FastAPI (Python), React (TypeScript), PostgreSQL on Neon, GitHub Actions.
 
-The repository currently contains the project structure only; the applications have not been added yet.
+The backend currently exposes a health endpoint only; the frontend has not been added yet.
 
 ## Structure
 
@@ -25,4 +25,4 @@ cp .env.example .env
 
 Fill in `.env` with your own values. It is ignored by git; only `.env.example`, which must never hold real credentials, is committed.
 
-Install and run instructions will be added with each application.
+Then follow [`backend/README.md`](backend/README.md) to run the API. Frontend instructions will be added with the app.
