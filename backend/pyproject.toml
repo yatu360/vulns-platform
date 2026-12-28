@@ -8,8 +8,11 @@ version = "0.1.0"
 description = "Vulnerability Intelligence Platform API"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20",
     "fastapi>=0.170",
+    "psycopg[binary]>=3.3",
     "pydantic-settings>=2.16",
+    "sqlalchemy>=2.1",
     "uvicorn>=0.58",
 ]
 

@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Vulnerability Intelligence Platform MVP, a monorepo:
 
-- `backend/`: FastAPI (Python 3.12+), health endpoint only so far
+- `backend/`: FastAPI (Python 3.12+), health endpoint and database schema so far
 - `frontend/`: React (TypeScript) with Vite, app shell only so far
-- Database: PostgreSQL on Neon via `DATABASE_URL`, not used by any code yet
+- Database: PostgreSQL via `DATABASE_URL`: Neon when hosted, `compose.yaml` locally
 - CI: GitHub Actions in `.github/workflows/`, no workflows yet
 
 Work is tracked in Linear under the `VIP` prefix. Keep changes scoped to the ticket, and report missing prerequisites rather than expanding scope.
@@ -22,15 +22,21 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'   # install
 .venv/bin/uvicorn app.main:app --reload                      # run on :8000
 .venv/bin/pytest                                             # all tests
 .venv/bin/pytest tests/test_health.py::test_health_returns_ok  # one test
+docker compose up -d --wait                                  # local database
+.venv/bin/alembic upgrade head                               # apply migrations
+.venv/bin/alembic revision --autogenerate -m "message"       # new migration
+TEST_DATABASE_URL=postgresql://vulns:vulns@localhost:5432/vulns .venv/bin/pytest  # include database tests
 ```
 
-No linter or formatter is configured.
+Without `TEST_DATABASE_URL` the database tests are skipped, so a plain `pytest` pass doesn't cover them. No linter or formatter is configured.
 
 ## Backend architecture
 
 - `app/main.py` builds the app through `create_app(settings)`. Tests pass their own `Settings(_env_file=None)` so a developer's `.env` can't affect them.
 - `app/config.py` reads environment variables first, then the `.env` at the repo root (not `backend/.env`).
 - Startup must not depend on external services such as the database, so `/health` works without them.
+- `app/db.py` holds the declarative `Base` and `create_db_engine(settings)`, which switches plain `postgresql://` URLs to the psycopg 3 driver. No API route uses the database yet.
+- Alembic takes its URL from `Settings`, not `alembic.ini`. New model modules must be imported in `migrations/env.py` for autogenerate to see them. A test fails if models and migrations differ.
 
 ## Frontend commands
 
