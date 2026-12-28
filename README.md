@@ -15,6 +15,10 @@ The backend currently exposes a health endpoint only, and the frontend is an app
 | `docs/` | Project documentation |
 | `.github/workflows/` | GitHub Actions workflows |
 
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) lints, tests and builds both apps on every push and pull request.
+
 ## Local setup
 
 ```sh

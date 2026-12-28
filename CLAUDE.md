@@ -9,7 +9,7 @@ Vulnerability Intelligence Platform MVP, a monorepo:
 - `backend/`: FastAPI (Python 3.12+), health endpoint and database schema so far
 - `frontend/`: React (TypeScript) with Vite, app shell only so far
 - Database: PostgreSQL via `DATABASE_URL`: Neon when hosted, `compose.yaml` locally
-- CI: GitHub Actions in `.github/workflows/`, no workflows yet
+- CI: GitHub Actions (`.github/workflows/ci.yml`) lints, tests and builds both apps on every push and pull request
 
 Work is tracked in Linear under the `VIP` prefix. Keep changes scoped to the ticket, and report missing prerequisites rather than expanding scope.
 
@@ -20,6 +20,7 @@ Run from `backend/`:
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'   # install
 .venv/bin/uvicorn app.main:app --reload                      # run on :8000
+.venv/bin/ruff check                                         # lint
 .venv/bin/pytest                                             # all tests
 .venv/bin/pytest tests/test_health.py::test_health_returns_ok  # one test
 docker compose up -d --wait                                  # local database
@@ -28,7 +29,7 @@ docker compose up -d --wait                                  # local database
 TEST_DATABASE_URL=postgresql://vulns:vulns@localhost:5432/vulns .venv/bin/pytest  # include database tests
 ```
 
-Without `TEST_DATABASE_URL` the database tests are skipped, so a plain `pytest` pass doesn't cover them. No linter or formatter is configured.
+Without `TEST_DATABASE_URL` the database tests are skipped, so a plain `pytest` pass doesn't cover them. CI sets it. No formatter is configured.
 
 ## Backend architecture
 
@@ -45,6 +46,7 @@ Run from `frontend/`:
 ```sh
 npm ci                           # install
 npm run dev                      # run on :5173
+npm run lint                     # Oxlint (typescript-eslint doesn't support TypeScript 7)
 npm test                         # all tests (Vitest)
 npm test -- src/App.test.tsx     # one file; add -t "name" for one test
 npm run build                    # type check and production build

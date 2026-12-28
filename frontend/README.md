@@ -14,6 +14,7 @@ The app runs at <http://localhost:5173>. The backend isn't needed, as the app do
 ## Checks
 
 ```sh
+npm run lint        # lint with Oxlint
 npm test            # run the tests once
 npm run typecheck   # type check only
 npm run build       # type check and build to dist/

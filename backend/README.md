@@ -50,6 +50,12 @@ alembic downgrade -1                             # roll back one (dropping a tab
 
 These act on whatever `DATABASE_URL` points to, so check it before rolling back.
 
+## Lint
+
+```sh
+ruff check         # add --fix to apply safe fixes
+```
+
 ## Test
 
 ```sh
