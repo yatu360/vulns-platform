@@ -60,6 +60,6 @@ npm run build                    # type check and production build
 
 ## Gotchas
 
-- `.env.local` is written by the Neon CLI and points at the Neon **production** branch by default. Plain `alembic` commands then act on production: check `.neon` for the branch, and prefix `DATABASE_URL=postgresql://vulns:vulns@localhost:5432/vulns` for local work. Never print the contents of `.env.local`.
+- `.env.local` is written by the Neon CLI and points at the Neon branch named in `.neon`. Work on `dev` (permanent); `neon link` selects **production**, where plain `alembic` commands would then act. Check `.neon` first, and prefix `DATABASE_URL=postgresql://vulns:vulns@localhost:5432/vulns` for local work. Never print the contents of `.env.local`.
 - The root `package.json` exists only for `neon.ts` (Neon branch configuration); the web app's is `frontend/package.json`.
 - The Python rules in `.gitignore` ignore directories named `lib/`, `build/`, `dist/`, `var/`, `parts/` or `downloads/` at any depth. Only `frontend/src/lib/` is exempted; source in any other such directory is silently left out of commits.

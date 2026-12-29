@@ -44,12 +44,12 @@ The app is linked to the Neon project `dawn-wave-53866474` (PostgreSQL 18). From
 npm ci                            # dependencies of neon.ts
 neon login
 neon link --org-id org-flat-brook-26963399 --project-id dawn-wave-53866474
-neon checkout dev --create        # optional: work on a branch that expires after 7 days
+neon checkout dev                 # use the permanent development branch
 ```
 
 This writes the connection strings to `.env.local`, which git ignores and which overrides `.env`.
 
-**`neon link` selects the `production` branch.** While `.env.local` points there, the API and every `alembic` command act on production. To use the local database instead, set `DATABASE_URL` for that command:
+**`neon link` selects the `production` branch,** so run `neon checkout dev` straight after it. While `.env.local` points there, the API and every `alembic` command act on production. To use the local database instead, set `DATABASE_URL` for that command:
 
 ```sh
 DATABASE_URL=postgresql://vulns:vulns@localhost:5432/vulns alembic upgrade head
