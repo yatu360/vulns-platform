@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -6,6 +6,7 @@ from sqlalchemy import (
     ARRAY,
     BigInteger,
     CheckConstraint,
+    Date,
     DateTime,
     Identity,
     Numeric,
@@ -24,6 +25,12 @@ class Cve(Base):
     __table_args__ = (
         CheckConstraint("cve_id ~ '^CVE-[0-9]{4}-[0-9]{4,}$'", name="cve_id_format"),
         CheckConstraint("cvss_score BETWEEN 0 AND 10", name="cvss_score_range"),
+        CheckConstraint("epss_probability BETWEEN 0 AND 1", name="epss_probability_range"),
+        CheckConstraint("epss_percentile BETWEEN 0 AND 1", name="epss_percentile_range"),
+        CheckConstraint(
+            "num_nulls(epss_probability, epss_percentile, epss_date) IN (0, 3)",
+            name="epss_all_or_none",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
@@ -45,6 +52,11 @@ class Cve(Base):
     # When NVD published and last changed the CVE.
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_modified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # EPSS: the chance of exploitation in the next 30 days, its rank among all CVEs (both 0 to 1)
+    # and the day it was calculated. Null means unknown, not zero.
+    epss_probability: Mapped[Decimal | None] = mapped_column(Numeric(6, 5))
+    epss_percentile: Mapped[Decimal | None] = mapped_column(Numeric(6, 5))
+    epss_date: Mapped[date | None] = mapped_column(Date)
     # When our row was created and last changed.
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

@@ -51,7 +51,7 @@ def ingest(
     """
     result = IngestResult()
     with engine.connect() as lock_connection, lock_connection.begin():
-        _acquire_lock(lock_connection)
+        acquire_lock(lock_connection)
         with engine.connect() as connection:
             start = _start_time(connection, now, since)
 
@@ -63,7 +63,7 @@ def ingest(
             with engine.begin() as connection:
                 saved = upsert_cves(connection, cves)
                 if result.failed == 0:
-                    _advance_watermark(connection, window_end)
+                    advance_watermark(connection, SOURCE, window_end)
 
             result.inserted += saved.inserted
             result.updated += saved.updated
@@ -79,7 +79,7 @@ def ingest(
     return result
 
 
-def _acquire_lock(connection: Connection) -> None:
+def acquire_lock(connection: Connection) -> None:
     # A transaction lock, unlike a session lock, is safe through Neon's connection pooler.
     # The transaction stays idle during downloads, so allow more than the server's default.
     connection.execute(text("SET LOCAL idle_in_transaction_session_timeout = '1h'"))
@@ -118,8 +118,8 @@ def _download(
     return cves, failed
 
 
-def _advance_watermark(connection: Connection, watermark: datetime) -> None:
-    statement = insert(IngestionState).values(source=SOURCE, watermark=watermark)
+def advance_watermark(connection: Connection, source: str, watermark: datetime) -> None:
+    statement = insert(IngestionState).values(source=source, watermark=watermark)
     connection.execute(
         statement.on_conflict_do_update(
             index_elements=[IngestionState.source],

@@ -78,7 +78,28 @@ This writes to whatever `DATABASE_URL` points to, which needs the migrations app
 - If a record can't be converted, the others are still saved, but the command exits with an error and the next run starts again from that point.
 - Only one import can run on a database at a time; a second one exits without doing anything.
 
-GitHub Actions runs it every 6 hours (`.github/workflows/ingest.yml`), and it can be started by hand from the Actions tab or with `gh workflow run ingest.yml`. It uses these repository secrets:
+### EPSS scores
+
+```sh
+python -m app.ingest_epss
+```
+
+This downloads the [daily EPSS file](https://www.first.org/epss/data_stats) (about 3 MB, no key needed) and updates every stored CVE it lists. Run it after the CVE import so that new CVEs are scored too.
+
+| Column | Meaning |
+|---|---|
+| `epss_probability` | Estimated chance, from 0 to 1, that the CVE will be exploited in the next 30 days |
+| `epss_percentile` | Share of all CVEs, from 0 to 1, with the same or a lower probability |
+| `epss_date` | Day the score was calculated |
+
+- All three are null when a CVE isn't in the latest file. That means unknown, not zero.
+- If the download fails or any row is invalid, nothing is changed and the command exits with an error.
+- A file older than the one already saved is ignored, and applying the same file again changes nothing.
+- It doesn't run while a CVE import is running on the same database, or the other way round.
+
+### Schedule
+
+GitHub Actions runs both every 6 hours (`.github/workflows/ingest.yml`), and it can be started by hand from the Actions tab or with `gh workflow run ingest.yml`. It uses these repository secrets:
 
 | Secret | Purpose |
 |---|---|

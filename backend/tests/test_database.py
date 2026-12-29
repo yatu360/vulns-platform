@@ -87,9 +87,10 @@ def test_normalised_nvd_records_can_be_stored(engine, alembic_config):
 
 def test_cves_without_a_description_survive_a_rollback(engine, alembic_config):
     command.upgrade(alembic_config, "9762ced42937")
-    with Session(engine) as session:
-        session.add(Cve(cve_id="CVE-2024-0001", **DATES))
-        session.commit()
+    # Not through the model, which has columns that this older schema lacks.
+    insert = "INSERT INTO cves (cve_id, published_at, last_modified_at) VALUES (:id, now(), now())"
+    with engine.begin() as connection:
+        connection.execute(text(insert), {"id": "CVE-2024-0001"})
 
     command.downgrade(alembic_config, "a76eae4e8ab9")
     with engine.connect() as connection:

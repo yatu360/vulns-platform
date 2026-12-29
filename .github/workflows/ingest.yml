@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   ingest:
-    name: Import from NVD
+    name: Import from NVD and EPSS
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -39,3 +39,8 @@ jobs:
           DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           SINCE: ${{ inputs.since }}
+      # Runs after NVD so that new CVEs are scored, but doesn't depend on it succeeding.
+      - run: python -m app.ingest_epss
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}

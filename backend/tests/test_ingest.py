@@ -123,7 +123,7 @@ def test_failure_while_saving_leaves_the_window_unsaved(migrated_engine, monkeyp
     def fail(*args):
         raise RuntimeError("crash")
 
-    monkeypatch.setattr(ingest_module, "_advance_watermark", fail)
+    monkeypatch.setattr(ingest_module, "advance_watermark", fail)
     with pytest.raises(RuntimeError):
         ingest(migrated_engine, MockNvd(record(1, NOW - 29 * DAY)).client(), now=NOW)
     assert stored_ids(migrated_engine) == []
@@ -168,7 +168,7 @@ def test_interrupted_backfill_keeps_the_watermark(migrated_engine):
 def test_concurrent_runs_are_refused(migrated_engine):
     nvd = MockNvd()
     with migrated_engine.connect() as connection, connection.begin():
-        ingest_module._acquire_lock(connection)
+        ingest_module.acquire_lock(connection)
         with pytest.raises(AlreadyRunningError):
             ingest(migrated_engine, nvd.client(), now=NOW)
     assert nvd.ranges == []
