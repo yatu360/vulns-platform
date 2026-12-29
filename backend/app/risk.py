@@ -5,6 +5,7 @@ A heuristic for deciding what to fix first, not a probability of being exploited
 
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Context, Decimal, localcontext
+from enum import StrEnum
 from typing import Literal
 
 # Change this whenever the same inputs could give a different result.
@@ -20,6 +21,24 @@ ASSUMED_CVSS = Decimal("5.0")
 ASSUMED_EPSS = Decimal("0.005")
 
 RiskInput = Literal["cvss", "epss", "kev"]
+
+
+class Priority(StrEnum):
+    """How soon to fix a CVE. Not the same as CVSS severity, which uses the same words."""
+
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+# The lowest score of each priority. KEV_FLOOR makes every CVE in the KEV catalogue critical.
+PRIORITY_THRESHOLDS = (
+    (KEV_FLOOR, Priority.CRITICAL),
+    (Decimal(60), Priority.HIGH),
+    (Decimal(40), Priority.MEDIUM),
+    (Decimal(0), Priority.LOW),
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -42,6 +61,10 @@ class RiskScore:
     missing: tuple[RiskInput, ...]
     version: str = FORMULA_VERSION
 
+    @property
+    def priority(self) -> Priority | None:
+        return classify_priority(self.score)
+
 
 def score_risk(inputs: RiskInputs) -> RiskScore:
     cvss, epss, kev = inputs.cvss_score, inputs.epss_probability, inputs.known_exploited
@@ -60,6 +83,14 @@ def score_risk(inputs: RiskInputs) -> RiskScore:
         if kev:
             score = KEV_FLOOR + (100 - KEV_FLOOR) * score / 100
         return RiskScore(score=score.quantize(Decimal("0.1"), ROUND_HALF_UP), missing=missing)
+
+
+def classify_priority(score: Decimal | None) -> Priority | None:
+    """Return the priority of a rounded score, or None (unknown, not low) if there is no score."""
+    if score is None:
+        return None
+    _check_range("score", score, 100)
+    return next(priority for lowest, priority in PRIORITY_THRESHOLDS if score >= lowest)
 
 
 def _check_range(name: str, value: Decimal | None, maximum: int) -> None:
