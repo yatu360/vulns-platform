@@ -31,6 +31,15 @@ class Cve(Base):
             "num_nulls(epss_probability, epss_percentile, epss_date) IN (0, 3)",
             name="epss_all_or_none",
         ),
+        CheckConstraint(
+            "(known_exploited IS TRUE) = (kev_date_added IS NOT NULL) "
+            "AND (known_exploited IS TRUE OR kev_due_date IS NULL)",
+            name="kev_dates_match_flag",
+        ),
+        CheckConstraint(
+            "(known_exploited IS NULL) = (kev_catalog_version IS NULL)",
+            name="kev_version_matches_flag",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
@@ -57,6 +66,14 @@ class Cve(Base):
     epss_probability: Mapped[Decimal | None] = mapped_column(Numeric(6, 5))
     epss_percentile: Mapped[Decimal | None] = mapped_column(Numeric(6, 5))
     epss_date: Mapped[date | None] = mapped_column(Date)
+    # Whether the CVE is in CISA's Known Exploited Vulnerabilities catalogue. False means it was
+    # checked and isn't listed; null means it hasn't been checked yet.
+    known_exploited: Mapped[bool | None]
+    kev_date_added: Mapped[date | None] = mapped_column(Date)
+    # When US federal agencies must have fixed it.
+    kev_due_date: Mapped[date | None] = mapped_column(Date)
+    # The catalogue release that the values above come from, e.g. "2026.12.28".
+    kev_catalog_version: Mapped[str | None] = mapped_column(Text)
     # When our row was created and last changed.
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

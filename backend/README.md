@@ -97,9 +97,26 @@ This downloads the [daily EPSS file](https://www.first.org/epss/data_stats) (abo
 - A file older than the one already saved is ignored, and applying the same file again changes nothing.
 - It doesn't run while a CVE import is running on the same database, or the other way round.
 
+### Known exploited vulnerabilities
+
+```sh
+python -m app.ingest_kev
+```
+
+This downloads CISA's [KEV catalogue](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) (about 2 MB, no key needed) of vulnerabilities used in real attacks, and compares every stored CVE with it. Run it after the CVE import.
+
+| Column | Meaning |
+|---|---|
+| `known_exploited` | `true`: in the catalogue. `false`: checked, and not in it. Null: not checked yet |
+| `kev_date_added` | Day CISA added it |
+| `kev_due_date` | Day by which US federal agencies must fix it, if given |
+| `kev_catalog_version` | Catalogue release these values come from |
+
+It follows the same rules as EPSS for failed downloads, invalid files, older files and simultaneous imports. Catalogue entries for CVEs that aren't stored are ignored; they are flagged if the CVE is imported later.
+
 ### Schedule
 
-GitHub Actions runs both every 6 hours (`.github/workflows/ingest.yml`), and it can be started by hand from the Actions tab or with `gh workflow run ingest.yml`. It uses these repository secrets:
+GitHub Actions runs all three every 6 hours (`.github/workflows/ingest.yml`), and it can be started by hand from the Actions tab or with `gh workflow run ingest.yml`. It uses these repository secrets:
 
 | Secret | Purpose |
 |---|---|

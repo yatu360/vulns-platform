@@ -17,7 +17,7 @@ The backend currently exposes a health endpoint only, and the frontend is an app
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) lints, tests and builds both apps on every push and pull request. A second workflow (`ingest.yml`) imports CVEs from NVD and their EPSS scores every 6 hours; see [`backend/README.md`](backend/README.md#importing-cves).
+GitHub Actions (`.github/workflows/ci.yml`) lints, tests and builds both apps on every push and pull request. A second workflow (`ingest.yml`) imports CVEs from NVD, their EPSS scores and CISA's known-exploited list every 6 hours; see [`backend/README.md`](backend/README.md#importing-cves).
 
 ## Local setup
 

@@ -26,6 +26,7 @@ def metric(score, type="Secondary", vector="V"):
 def test_fields_match_the_model():
     from_elsewhere = {"id", "created_at", "updated_at"}
     from_elsewhere |= {"epss_probability", "epss_percentile", "epss_date"}
+    from_elsewhere |= {"known_exploited", "kev_date_added", "kev_due_date", "kev_catalog_version"}
     assert {field.name for field in fields(NormalisedCve)} == {
         column.name for column in Cve.__table__.columns
     } - from_elsewhere
