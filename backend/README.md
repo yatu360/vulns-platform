@@ -65,6 +65,28 @@ alembic downgrade -1                             # roll back one (dropping a tab
 
 These act on whatever `DATABASE_URL` points to, so check it before rolling back.
 
+## Importing CVEs
+
+```sh
+python -m app.ingest                      # new and modified CVEs since the last run
+python -m app.ingest --since 2026-01-01   # also go back to this UTC date
+```
+
+This writes to whatever `DATABASE_URL` points to, which needs the migrations applied. The first run covers the last 30 days.
+
+- Progress is saved in the `ingestion_state` table after every 7 days of data, so an interrupted import resumes where it stopped. Each run re-reads the last 2 hours before that point in case NVD published something late.
+- If a record can't be converted, the others are still saved, but the command exits with an error and the next run starts again from that point.
+- Only one import can run on a database at a time; a second one exits without doing anything.
+
+GitHub Actions runs it every 6 hours (`.github/workflows/ingest.yml`), and it can be started by hand from the Actions tab or with `gh workflow run ingest.yml`. It uses these repository secrets:
+
+| Secret | Purpose |
+|---|---|
+| `INGEST_DATABASE_URL` | Direct (unpooled) connection string of the database to fill, currently the Neon `dev` branch |
+| `NVD_API_KEY` | Optional |
+
+The workflow doesn't apply migrations. Apply them to that database before pushing code that needs them.
+
 ## NVD client
 
 `app/nvd.py` downloads CVE records from the [NVD API](https://nvd.nist.gov/developers/vulnerabilities). It returns them as NVD sends them, without saving them. A date range is always required:

@@ -1,0 +1,41 @@
+name: Import CVEs
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # every 6 hours, UTC
+  workflow_dispatch:
+    inputs:
+      since:
+        description: Also import CVEs modified since this UTC date (YYYY-MM-DD)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    name: Import from NVD
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: pip install -e .
+      - run: python -m app.ingest ${SINCE:+--since "$SINCE"}
+        env:
+          DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          SINCE: ${{ inputs.since }}

@@ -50,3 +50,14 @@ class Cve(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class IngestionState(Base):
+    """How far each source has been imported."""
+
+    __tablename__ = "ingestion_state"
+
+    source: Mapped[str] = mapped_column(Text, primary_key=True)
+    # Everything the source changed up to this time has been saved.
+    watermark: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
