@@ -14,3 +14,4 @@ class Settings(BaseSettings):
     app_name: str = "Vulnerability Intelligence Platform API"
     app_env: str = "development"
     database_url: SecretStr | None = None
+    nvd_api_key: SecretStr | None = None

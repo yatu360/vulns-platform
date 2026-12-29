@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20",
     "fastapi>=0.170",
+    "httpx2>=2.18",
     "psycopg[binary]>=3.3",
     "pydantic-settings>=2.16",
     "sqlalchemy>=2.1",
@@ -18,7 +19,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "httpx2",
     "pytest>=9.2",
     "ruff>=0.17",
 ]

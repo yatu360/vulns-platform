@@ -65,6 +65,24 @@ alembic downgrade -1                             # roll back one (dropping a tab
 
 These act on whatever `DATABASE_URL` points to, so check it before rolling back.
 
+## NVD client
+
+`app/nvd.py` downloads CVE records from the [NVD API](https://nvd.nist.gov/developers/vulnerabilities). It returns them as NVD sends them and doesn't save anything yet. A date range is always required:
+
+```python
+from datetime import UTC, datetime, timedelta
+
+from app.config import Settings
+from app.nvd import NvdClient
+
+end = datetime.now(UTC)
+with NvdClient.from_settings(Settings()) as client:
+    for cve in client.iter_cves(end - timedelta(days=1), end):  # or date_field="published"
+        print(cve["id"])
+```
+
+It works without an API key at 5 requests per 30 seconds. A free [API key](https://nvd.nist.gov/developers/request-an-api-key) in `NVD_API_KEY` raises that to 50.
+
 ## Lint
 
 ```sh
@@ -92,3 +110,4 @@ Settings come from environment variables, then `.env.local`, then `.env`, both a
 | `APP_ENV` | `development` |
 | `APP_NAME` | `Vulnerability Intelligence Platform API` |
 | `DATABASE_URL` | None; required for migrations |
+| `NVD_API_KEY` | None; optional, raises the NVD rate limit |
