@@ -27,7 +27,7 @@ The schema is defined by the SQLAlchemy models in `app/models.py` and managed wi
 
 ### Local
 
-With Docker running and the root `.env` copied from `.env.example`:
+With Docker running, the root `.env` copied from `.env.example`, and no `.env.local`:
 
 ```sh
 docker compose up -d --wait   # start PostgreSQL on localhost:5432
@@ -38,7 +38,22 @@ alembic upgrade head          # apply migrations
 
 ### Neon
 
-Set `DATABASE_URL` in the root `.env` to the connection string from the Neon console, keeping `sslmode=require`. For migrations, use the direct connection string (the host without `-pooler`). Then run `alembic upgrade head`.
+The app is linked to the Neon project `dawn-wave-53866474` (PostgreSQL 18). From the repository root, with the [Neon CLI](https://neon.com/docs/cli/install.md) installed:
+
+```sh
+npm ci                            # dependencies of neon.ts
+neon login
+neon link --org-id org-flat-brook-26963399 --project-id dawn-wave-53866474
+neon checkout dev --create        # optional: work on a branch that expires after 7 days
+```
+
+This writes the connection strings to `.env.local`, which git ignores and which overrides `.env`.
+
+**`neon link` selects the `production` branch.** While `.env.local` points there, the API and every `alembic` command act on production. To use the local database instead, set `DATABASE_URL` for that command:
+
+```sh
+DATABASE_URL=postgresql://vulns:vulns@localhost:5432/vulns alembic upgrade head
+```
 
 ### Migrations
 
@@ -70,7 +85,7 @@ TEST_DATABASE_URL=postgresql://vulns:vulns@localhost:5432/vulns pytest
 
 ## Configuration
 
-Settings come from environment variables, then the `.env` file at the repository root. The API starts without any of them.
+Settings come from environment variables, then `.env.local`, then `.env`, both at the repository root. The API starts without any of them.
 
 | Variable | Default |
 |---|---|

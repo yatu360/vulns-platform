@@ -234,3 +234,4 @@ node_modules/
 
 # The Python template above ignores every lib/ directory; keep frontend source
 !frontend/src/lib/
+.neon

@@ -34,7 +34,7 @@ Without `TEST_DATABASE_URL` the database tests are skipped, so a plain `pytest` 
 ## Backend architecture
 
 - `app/main.py` builds the app through `create_app(settings)`. Tests pass their own `Settings(_env_file=None)` so a developer's `.env` can't affect them.
-- `app/config.py` reads environment variables first, then the `.env` at the repo root (not `backend/.env`).
+- `app/config.py` reads environment variables first, then `.env.local`, then `.env`, both at the repo root (not in `backend/`).
 - Startup must not depend on external services such as the database, so `/health` works without them.
 - `app/db.py` holds the declarative `Base` and `create_db_engine(settings)`, which switches plain `postgresql://` URLs to the psycopg 3 driver. No API route uses the database yet.
 - Alembic takes its URL from `Settings`, not `alembic.ini`. New model modules must be imported in `migrations/env.py` for autogenerate to see them. A test fails if models and migrations differ.
@@ -60,4 +60,6 @@ npm run build                    # type check and production build
 
 ## Gotchas
 
+- `.env.local` is written by the Neon CLI and points at the Neon **production** branch by default. Plain `alembic` commands then act on production: check `.neon` for the branch, and prefix `DATABASE_URL=postgresql://vulns:vulns@localhost:5432/vulns` for local work. Never print the contents of `.env.local`.
+- The root `package.json` exists only for `neon.ts` (Neon branch configuration); the web app's is `frontend/package.json`.
 - The Python rules in `.gitignore` ignore directories named `lib/`, `build/`, `dist/`, `var/`, `parts/` or `downloads/` at any depth. Only `frontend/src/lib/` is exempted; source in any other such directory is silently left out of commits.
