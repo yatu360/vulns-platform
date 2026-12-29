@@ -43,6 +43,7 @@ Without `TEST_DATABASE_URL` the database tests are skipped, so a plain `pytest` 
 - `app/ingest.py` ties these together (`python -m app.ingest`). `ingestion_state.watermark` means everything up to that time is saved, so it must never move past a failed or skipped window. `.github/workflows/ingest.yml` runs it every 6 hours against the Neon `dev` branch, without applying migrations: migrate `dev` before pushing code that needs a new schema.
 - EPSS and CISA KEV publish their whole dataset as one file. `app/feeds.py` holds what they share: download with retries, the import lock and date check, and the CLI wrapper. `app/epss.py` and `app/kev.py` parse strictly (one bad entry rejects the file), and `app/ingest_epss.py` and `app/ingest_kev.py` apply the result to every stored CVE in one transaction. They run after NVD in the same workflow.
 - Null EPSS columns mean unknown, so never show or sort them as 0. `known_exploited` has three states: null means not checked yet, which must not be shown as "not exploited".
+- `app/risk.py` is the pure 0–100 risk score, specified in `docs/risk-scoring.md`. The tests read the examples table in that page. Changing the formula means updating `FORMULA_VERSION`, the page and its examples together. Nothing stores or serves the score yet.
 - Database tests use the `engine` (empty) or `migrated_engine` fixture from `tests/conftest.py`.
 - Alembic takes its URL from `Settings`, not `alembic.ini`. New model modules must be imported in `migrations/env.py` for autogenerate to see them. A test fails if models and migrations differ.
 
