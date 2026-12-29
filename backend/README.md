@@ -67,7 +67,7 @@ These act on whatever `DATABASE_URL` points to, so check it before rolling back.
 
 ## NVD client
 
-`app/nvd.py` downloads CVE records from the [NVD API](https://nvd.nist.gov/developers/vulnerabilities). It returns them as NVD sends them and doesn't save anything yet. A date range is always required:
+`app/nvd.py` downloads CVE records from the [NVD API](https://nvd.nist.gov/developers/vulnerabilities). It returns them as NVD sends them, without saving them. A date range is always required:
 
 ```python
 from datetime import UTC, datetime, timedelta
@@ -93,6 +93,15 @@ with NvdClient.from_settings(Settings()) as client:
 | References | All of them, with source and tags |
 
 A record without a valid CVE ID or dates raises `NormalisationError`.
+
+`upsert_cves(connection, cves)` in `app/store.py` saves the converted records, matched on CVE ID:
+
+```python
+with engine.begin() as connection:  # commits, or rolls everything back on an error
+    result = upsert_cves(connection, (normalise_cve(record) for record in records))
+```
+
+New CVEs are inserted. Existing ones are updated only if the incoming version is at least as recent and actually differs, and only in the columns that come from NVD. The result counts inserted, updated and skipped records.
 
 The client works without an API key at 5 requests per 30 seconds. A free [API key](https://nvd.nist.gov/developers/request-an-api-key) in `NVD_API_KEY` raises that to 50.
 
