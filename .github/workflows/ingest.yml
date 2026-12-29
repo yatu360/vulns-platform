@@ -35,6 +35,7 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
       - run: pip install -e .
       - run: python -m app.ingest ${SINCE:+--since "$SINCE"}
+        timeout-minutes: 35 # leaves time for the other sources; the next run resumes
         env:
           DATABASE_URL: ${{ secrets.INGEST_DATABASE_URL }}
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}

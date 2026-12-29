@@ -89,4 +89,5 @@ class IngestionState(Base):
     source: Mapped[str] = mapped_column(Text, primary_key=True)
     # Everything the source changed up to this time has been saved.
     watermark: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # When an import last succeeded, even if the source had nothing new.
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -123,6 +123,15 @@ GitHub Actions runs all three every 6 hours (`.github/workflows/ingest.yml`), an
 | `INGEST_DATABASE_URL` | Direct (unpooled) connection string of the database to fill, currently the Neon `dev` branch |
 | `NVD_API_KEY` | Optional |
 
+The sources are independent: if one fails, the others still run, its saved data is kept and the run is marked as failed. The reason is in the run's log.
+
+The `ingestion_state` table shows how fresh each source (`nvd`, `epss`, `kev`) is. A source with no row has never been imported.
+
+| Column | Meaning |
+|---|---|
+| `watermark` | How recent the data is: the time NVD is imported up to, or when the saved EPSS or KEV file was published |
+| `updated_at` | When an import last succeeded, even if there was nothing new |
+
 The workflow doesn't apply migrations. Apply them to that database before pushing code that needs them.
 
 ## NVD client
