@@ -81,7 +81,20 @@ with NvdClient.from_settings(Settings()) as client:
         print(cve["id"])
 ```
 
-It works without an API key at 5 requests per 30 seconds. A free [API key](https://nvd.nist.gov/developers/request-an-api-key) in `NVD_API_KEY` raises that to 50.
+`normalise_cve(record)` in `app/normalise.py` converts one of these records to the fields of the `cves` table:
+
+| Field | Rule |
+|---|---|
+| Description | English only; empty if there isn't one |
+| CVSS | Newest version available (4.0, 3.1, 3.0, then 2.0), preferring NVD's "Primary" score within it. The version is stored, as scores of different versions aren't comparable |
+| CWE | Every distinct CWE; placeholders such as `NVD-CWE-noinfo` are dropped |
+| Status | NVD's own value. Rejected CVEs are kept with the status `Rejected`, so filter them out when listing vulnerabilities |
+| Dates | UTC |
+| References | All of them, with source and tags |
+
+A record without a valid CVE ID or dates raises `NormalisationError`.
+
+The client works without an API key at 5 requests per 30 seconds. A free [API key](https://nvd.nist.gov/developers/request-an-api-key) in `NVD_API_KEY` raises that to 50.
 
 ## Lint
 

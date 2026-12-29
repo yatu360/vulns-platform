@@ -1,8 +1,10 @@
 """Runs against a throwaway database created on the TEST_DATABASE_URL server."""
 
+import json
 import os
 import uuid
-from datetime import timedelta
+from dataclasses import asdict
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -17,8 +19,14 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db import create_db_engine
 from app.models import Cve
+from app.normalise import normalise_cve
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+NVD_RECORDS = Path(__file__).parent / "fixtures" / "nvd_cves.json"
+DATES = {
+    "published_at": datetime(2026, 1, 1, tzinfo=UTC),
+    "last_modified_at": datetime(2026, 1, 2, tzinfo=UTC),
+}
 
 
 def make_engine(url: str):
@@ -74,6 +82,7 @@ def test_cve_round_trip(engine, alembic_config):
                 description="Log4Shell",
                 cvss_score=Decimal("10.0"),
                 cwe_ids=["CWE-20", "CWE-502"],
+                **DATES,
             )
         )
         session.commit()
@@ -96,9 +105,33 @@ def test_cve_round_trip(engine, alembic_config):
 def test_invalid_cves_are_rejected(engine, alembic_config, values, constraint):
     command.upgrade(alembic_config, "head")
     with Session(engine) as session:
-        session.add(Cve(cve_id="CVE-2024-0001", description="Existing"))
+        session.add(Cve(cve_id="CVE-2024-0001", description="Existing", **DATES))
         session.commit()
 
-        session.add(Cve(description="Invalid", **values))
+        session.add(Cve(description="Invalid", **DATES, **values))
         with pytest.raises(IntegrityError, match=constraint):
             session.commit()
+
+
+def test_normalised_nvd_records_can_be_stored(engine, alembic_config):
+    command.upgrade(alembic_config, "head")
+    expected = [normalise_cve(record) for record in json.loads(NVD_RECORDS.read_text()).values()]
+    with Session(engine) as session:
+        session.add_all(Cve(**asdict(cve)) for cve in expected)
+        session.commit()
+        session.expire_all()
+
+        for cve in expected:
+            row = session.scalars(select(Cve).where(Cve.cve_id == cve.cve_id)).one()
+            assert {name: getattr(row, name) for name in asdict(cve)} == asdict(cve)
+
+
+def test_cves_without_a_description_survive_a_rollback(engine, alembic_config):
+    command.upgrade(alembic_config, "9762ced42937")
+    with Session(engine) as session:
+        session.add(Cve(cve_id="CVE-2024-0001", **DATES))
+        session.commit()
+
+    command.downgrade(alembic_config, "a76eae4e8ab9")
+    with engine.connect() as connection:
+        assert connection.scalar(text("SELECT description FROM cves")) == ""

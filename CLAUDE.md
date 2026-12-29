@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Vulnerability Intelligence Platform MVP, a monorepo:
 
-- `backend/`: FastAPI (Python 3.12+), health endpoint, database schema and NVD client so far
+- `backend/`: FastAPI (Python 3.12+), health endpoint, database schema, NVD client and CVE mapping so far
 - `frontend/`: React (TypeScript) with Vite, app shell only so far
 - Database: PostgreSQL via `DATABASE_URL`: Neon when hosted, `compose.yaml` locally
 - CI: GitHub Actions (`.github/workflows/ci.yml`) lints, tests and builds both apps on every push and pull request
@@ -38,6 +38,7 @@ Without `TEST_DATABASE_URL` the database tests are skipped, so a plain `pytest` 
 - Startup must not depend on external services such as the database, so `/health` works without them.
 - `app/db.py` holds the declarative `Base` and `create_db_engine(settings)`, which switches plain `postgresql://` URLs to the psycopg 3 driver. No API route uses the database yet.
 - `app/nvd.py` yields raw NVD `cve` objects and must stay free of mapping and database code. It splits ranges into NVD's 120-day maximum, spaces requests to the rate limit and retries temporary failures. Results can contain duplicates. Tests use `httpx2.MockTransport` and a fake clock, never the live API.
+- `app/normalise.py` is a pure mapping from NVD records to `NormalisedCve`, whose fields must match the `Cve` columns (a test enforces this). Rejected CVEs are kept with `vuln_status` "Rejected", so queries that list vulnerabilities must exclude them. The mapping rules are in `backend/README.md`.
 - Alembic takes its URL from `Settings`, not `alembic.ini`. New model modules must be imported in `migrations/env.py` for autogenerate to see them. A test fails if models and migrations differ.
 
 ## Frontend commands
